@@ -103,7 +103,7 @@ L = {
         "cont": (PAD, 156, 698, 122),
         "dash": (PAD, 294, 340, 250), "focus": (388, 294, 340, 250),
         "papers": (PAD, 558, 340, 200), "subs": (388, 558, 340, 200),
-        "library": (PAD, 772, 698, 112),
+        "library": (PAD, 772, 340, 112), "school": (388, 772, 340, 112),
         "download": (PAD, 904, 340, 72), "wifi": (388, 904, 165, 72), "settings": (563, 904, 165, 72),
     },
     "papers": {
@@ -162,6 +162,10 @@ L = {
         "switch": (PAD, 16, 400, 44), "home": (632, 16, 96, 40), "nav": (PAD, 150, 698, 56), "tab_y": 155, "tab_h": 46,
         "goals_y": 218, "goal_h": 106, "habits": (PAD, 336, 698, 296), "logs_y": 646, "log_h": 86, "money": (PAD, 746, 698, 258),
     },
+    "school": {
+        "back": (632, 16, 96, 40), "refresh": (524, 16, 100, 40),
+        "next": (PAD, 154, 698, 132), "dates": (PAD, 300, 698, 300), "assign": (PAD, 614, 698, 196), "notes": (PAD, 824, 698, 180),
+    },
     "meals": {
         "switch": (PAD, 16, 400, 44), "home": (632, 16, 96, 40), "nav": (PAD, 150, 698, 56), "tab_y": 155, "tab_h": 46,
         "sum": (PAD, 218, 698, 124), "cal": (PAD, 354, 698, 250), "mac": (PAD, 616, 698, 196), "day": (PAD, 824, 698, 180),
@@ -190,6 +194,7 @@ def bake_home():
     textured(im, l["papers"], "cow_s.jpg", 0.52)
     textured(im, l["subs"], "fawn_s.jpg", 0.55)
     textured(im, l["library"], "leopard_s.jpg", 0.6)
+    textured(im, l["school"], "browncow_s.jpg", 0.62)
     d = ImageDraw.Draw(im)
     big, small = f(MARC, 34), f(SANS, 15)
     for key, title, sub in [("dash", "Dashboard", "Today · check-in · log · week"),
@@ -200,17 +205,16 @@ def bake_home():
     for key, title in [("papers", "Today's papers"), ("subs", "Substacks")]:
         x, y, w, h = l[key]
         d.text((x + 20, y + h - 66), title, font=f(MARC, 28), fill=(255, 255, 255, 255))
-    x, y, w, h = l["library"]
-    d.text((x + 140, y + 30), "Library", font=f(MARC, 30), fill=(255, 255, 255, 255))
-    d.text((x + 140, y + 68), "All your books in KOReader", font=small, fill=(235, 235, 235, 255))
-    d.ellipse((x + w - 70, y + 32, x + w - 22, y + 80), fill=(255, 255, 255, 235))
-    d.line((x + w - 52, y + 46, x + w - 42, y + 56), fill=(17, 17, 17, 255), width=3)
-    d.line((x + w - 52, y + 66, x + w - 42, y + 56), fill=(17, 17, 17, 255), width=3)
+    for key, title, sub in [("library", "Library", "All your books"), ("school", "School", "Dates · notes")]:
+        x, y, w, h = l[key]
+        d.text((x + 116, y + 28), title, font=f(MARC, 28), fill=(255, 255, 255, 255))
+        d.text((x + 116, y + 66), sub, font=small, fill=(235, 235, 235, 255))
     folder(im, "f_zebra.png", l["dash"][0] + 12, l["dash"][1] + 12, 112)
     folder(im, "folder_leoface.png", l["focus"][0] + 12, l["focus"][1] + 12, 112)
     folder(im, "f_blackcow.png", l["papers"][0] + 10, l["papers"][1] + 10, 92)
     folder(im, "f_fawn.png", l["subs"][0] + 10, l["subs"][1] + 10, 92)
-    folder(im, "folder_leopard.png", l["library"][0] + 18, l["library"][1] + 10, 100)
+    folder(im, "folder_leopard.png", l["library"][0] + 12, l["library"][1] + 12, 92)
+    folder(im, "f_browncow.png", l["school"][0] + 12, l["school"][1] + 12, 92)
     # bottom bar
     d = ImageDraw.Draw(im)
     x, y, w, h = l["download"]
@@ -443,6 +447,16 @@ def bake_stats():
     save(im, "stats.png")
 
 
+def bake_school():
+    im = page(); l = L["school"]
+    d = ImageDraw.Draw(im)
+    d.text((PAD, 62), "School", font=f(MARC, 42), fill=INK(17))
+    d.text((PAD, 114), "K.C. Law College · F.Y. LL.B. Semester I", font=f(SANS, 16), fill=INK(68))
+    textured(im, l["next"], "browncow_s.jpg", 0.55, 26)
+    card(im, l["dates"]); card(im, l["assign"]); card(im, l["notes"])
+    save(im, "school.png")
+
+
 def bake_meals():
     im = page(); l = L["meals"]
     nav_bar(im, l["nav"])
@@ -487,6 +501,7 @@ if __name__ == "__main__":
         bake_month()
         bake_stats()
         bake_meals()
+        bake_school()
         bake_focus()
     NIGHT = False
     write_layout()

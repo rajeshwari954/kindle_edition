@@ -109,6 +109,32 @@ function N.children(id)
     return true, res.results or {}
 end
 
+-- every child block of a page or block (follows Notion's paging)
+function N.childrenAll(id)
+    local out, cursor = {}, nil
+    for _page = 1, 30 do
+        local path = "/blocks/" .. id .. "/children?page_size=100" .. (cursor and ("&start_cursor=" .. cursor) or "")
+        local ok, res = N.request("GET", path)
+        if not ok then return false, res end
+        for _i, b in ipairs(res.results or {}) do out[#out + 1] = b end
+        if res.has_more ~= true or type(res.next_cursor) ~= "string" then break end
+        cursor = res.next_cursor
+    end
+    return true, out
+end
+
+-- a page's metadata (title, last edited time)
+function N.page(id)
+    return N.request("GET", "/pages/" .. id)
+end
+
+-- plain text of a rich_text array
+function N.plain(rt)
+    local t = {}
+    for _i, r in ipairs(type(rt) == "table" and rt or {}) do t[#t + 1] = r.plain_text or "" end
+    return table.concat(t)
+end
+
 -- plain GET of a file (e.g. a Notion image) to a path; returns true on success
 function N.download(url, path)
     local http = require("socket.http")

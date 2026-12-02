@@ -350,7 +350,8 @@ function Canvas:refreshData()
     elseif self.mode == "log" then self.logd = nil
     elseif self.mode == "work" then self.workd = nil
     elseif self.mode == "week" or self.mode == "month" or self.mode == "stats" or self.mode == "meals" then self.periodd = nil
-    elseif self.mode == "focus" then self.focusSynced = nil end
+    elseif self.mode == "focus" then self.focusSynced = nil
+    elseif self.mode == "school" then self.schoold = nil end
     self:go(self.mode)
 end
 
@@ -477,7 +478,7 @@ function Canvas:rebuild(refresh)
     end
     local bg = ({ home = "home", papers = "papers", subs = "substacks", library = "library",
         today = "today", checkin = "checkin", log = "log", work = "work", week = "week", month = "month",
-        stats = "stats", meals = "meals", focus = "focus", pin = "pin" })[self.mode] .. (self.night and "_night.png" or ".png")
+        stats = "stats", meals = "meals", school = "school", focus = "focus", pin = "pin" })[self.mode] .. (self.night and "_night.png" or ".png")
     if not exists(plugin_dir .. "/screens/" .. bg) then bg = bg:gsub("_night", "") end
     local bgfile = plugin_dir .. "/screens/" .. bg
     self:put(ImageWidget:new{ file = bgfile, width = Screen:getWidth(), height = Screen:getHeight(),
@@ -493,6 +494,7 @@ function Canvas:rebuild(refresh)
     elseif self.mode == "month" then self:buildMonth()
     elseif self.mode == "stats" then self:buildStats()
     elseif self.mode == "meals" then self:buildMeals()
+    elseif self.mode == "school" then self:buildSchool()
     elseif self.mode == "focus" then self:buildFocus()
     elseif self.mode == "pin" then self:buildPin()
     else self:buildSubs() end
@@ -519,7 +521,8 @@ function Canvas:go(mode)
         if self:logFresh() then self:syncReading() else self:loadLog() end
     elseif mode == "work" and not self:workFresh() then self:loadWork()
     elseif (mode == "week" or mode == "month" or mode == "stats" or mode == "meals") and self.loadPeriod then self:loadPeriod(mode)
-    elseif mode == "focus" and self.loadFocus then self:loadFocus() end
+    elseif mode == "focus" and self.loadFocus then self:loadFocus()
+    elseif mode == "school" and not self:schoolFresh() then self:loadSchool() end
 end
 
 function Canvas:close()
@@ -600,6 +603,18 @@ function Canvas:buildHome()
     self:zone(L.papers, function() self:go("papers") end)
     self:zone(L.subs, function() self:go("subs") end)
     self:zone(L.library, function() self:go("library") end)
+    if L.school then
+        self:zone(L.school, function() self:go("school") end)
+        -- the next school date, if known
+        local nx = G_reader_settings:readSetting("selfv2_school_next")
+        if nx and nx.date and nx.date >= os.date("%Y-%m-%d") then
+            local n = math.floor((os.time{ year = tonumber(nx.date:sub(1, 4)), month = tonumber(nx.date:sub(6, 7)), day = tonumber(nx.date:sub(9, 10)), hour = 12 }
+                - os.time{ year = tonumber(os.date("%Y")), month = tonumber(os.date("%m")), day = tonumber(os.date("%d")), hour = 12 }) / 86400 + 0.5)
+            local what = (nx.what or ""):gsub(" –.*", ""):gsub("^Class test", "Test")
+            local when = n == 0 and "today" or (n == 1 and "tomorrow" or ("in " .. n .. " days"))
+            self:lines(what .. " · " .. when, "sans", 13, L.school[1] + 116, L.school[2] + 88, L.school[3] - 128, 1, self.texfg, nil, true)
+        end
+    end
     self:zone(L.download, function() self.plugin:download(function() self:rebuild("ui") end) end)
     self:zone(L.wifi, function() self.plugin:toggleWifi() end)
     self:zone(L.settings, function() self.plugin:settingsDialog(self) end)
@@ -1028,6 +1043,8 @@ function SelfV2:init()
             online = function(cb) S.online(cb) end, sleepDir = function() return S.SLEEP_DIR end }
         dofile(self.path .. "/logwork.lua")(Canvas, ctx)
         dofile(self.path .. "/period.lua")(Canvas, ctx)
+        ctx.openBook = openBook
+        dofile(self.path .. "/school.lua")(Canvas, ctx)
     end
     self:onDispatcherRegisterActions()
     self.ui.menu:registerToMainMenu(self)
